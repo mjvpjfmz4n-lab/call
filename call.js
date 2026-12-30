@@ -3,18 +3,30 @@
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = "agent";
-  let session = null, busy = false, wantSound = false, closing = false, asked = false;
-  // A link ending in /report (the HUD's Listen button) asks for the morning report by itself.
-  const wantsReport = () => /\/report$/.test(location.hash);
-  function askReport() {
-    if (!session || asked || !wantsReport()) return;
-    asked = true;
-    session.sendUserMessage("Read me the morning report.");
-    $("hint").textContent = "Asked for the morning report.";
+  let session = null, busy = false, wantSound = false, closing = false, asked = false, answered = false;
+  // A link may carry the first request: /report (the HUD's Listen button) or /about/<item> (its Tell Seneschal buttons).
+  function request() {
+    if (/\/report$/.test(location.hash)) return ["Read me the morning report.", "Asked for the morning report."];
+    const m = location.hash.match(/\/about\/(.+)$/);
+    if (!m) return null;
+    let item = m[1];
+    try { item = decodeURIComponent(item); } catch {}
+    item = item.replace(/\s+/g, " ").slice(0, 160);
+    return [`This call is about one item in my chip. ${item}. Ask me what happened with it.`, item];
   }
-
+  function ask() {
+    const r = request();
+    if (!session || asked || !r) return;
+    asked = true;
+    session.sendUserMessage(r[0]);
+    $("hint").textContent = r[1];
+    // Nothing heard after 8 seconds: ask once more.
+    const s = session;
+    answered = false;
+    setTimeout(() => { if (session === s && !answered) s.sendUserMessage(r[0]); }, 8000);
+  }
   function agentId() {
-    const m = location.hash.match(/^#(agent_[a-z0-9]{10,60})(\/report)?$/i);
+    const m = location.hash.match(/^#(agent_[a-z0-9]{10,60})(\/(?:report|about\/.+))?$/i);
     try {
       if (m) localStorage.setItem(KEY, m[1]);
       return m ? m[1] : localStorage.getItem(KEY);
@@ -55,8 +67,8 @@
       const s = await ElevenLabsClient.Conversation.startSession({
         agentId: id, connectionType: "webrtc",
         onModeChange: m => {
-          if (m && m.mode === "speaking") spoke = true;
-          else if (spoke) setTimeout(askReport, 400);
+          if (m && m.mode === "speaking") spoke = answered = true;
+          else if (spoke) setTimeout(ask, 400);
         },
         onDisconnect: d => {
           session = null; wantSound = false;
@@ -70,7 +82,7 @@
       checkSound();
       setTimeout(checkSound, 1500);
       setTimeout(checkSound, 4000);
-      setTimeout(() => { if (session === s) askReport(); }, 7000);
+      setTimeout(() => { if (session === s) ask(); }, 7000);
     } catch (e) {
       show("No connection", String(e && e.message || e).replace(/agent_\w+/g, "agent").slice(0, 160), "Try again");
     } finally {
