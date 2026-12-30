@@ -79,6 +79,15 @@
       });
       if (closing) { s.endSession(); return; }
       session = s;
+      // Nobody speaks for 75 seconds: hang up, so a forgotten call does not cost minutes.
+      let last = Date.now();
+      const watch = setInterval(() => {
+        if (session !== s) return clearInterval(watch);
+        let loud = false;
+        try { loud = s.getInputVolume() > 0.05 || s.getOutputVolume() > 0.02; } catch { loud = true; }
+        if (loud) last = Date.now();
+        else if (Date.now() - last > 75000) { clearInterval(watch); s.endSession(); }
+      }, 500);
       checkSound();
       setTimeout(checkSound, 1500);
       setTimeout(checkSound, 4000);
