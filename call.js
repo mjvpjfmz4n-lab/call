@@ -6,7 +6,7 @@
   let session = null, busy = false, wantSound = false, closing = false;
 
   function agentId() {
-    const m = location.hash.match(/^#(agent_[a-z0-9]{10,60})$/i);
+    const m = location.hash.match(/^#(agent_[a-z0-9]{10,60})(\/report)?$/i);
     try {
       if (m) localStorage.setItem(KEY, m[1]);
       return m ? m[1] : localStorage.getItem(KEY);
@@ -53,6 +53,8 @@
       });
       if (closing) { s.endSession(); return; }
       session = s;
+      // A link ending in /report (the HUD's Listen button) asks for the morning report by itself.
+      if (/\/report$/.test(location.hash)) setTimeout(() => { if (session === s) s.sendUserMessage("Read me the morning report."); }, 1500);
       checkSound();
       setTimeout(checkSound, 1500);
       setTimeout(checkSound, 4000);
