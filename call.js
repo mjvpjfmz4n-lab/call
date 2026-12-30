@@ -3,7 +3,15 @@
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = "agent";
-  let session = null, busy = false, wantSound = false, closing = false;
+  let session = null, busy = false, wantSound = false, closing = false, asked = false;
+  // A link ending in /report (the HUD's Listen button) asks for the morning report by itself.
+  const wantsReport = () => /\/report$/.test(location.hash);
+  function askReport() {
+    if (!session || asked || !wantsReport()) return;
+    asked = true;
+    session.sendUserMessage("Read me the morning report.");
+    $("hint").textContent = "Asked for the morning report.";
+  }
 
   function agentId() {
     const m = location.hash.match(/^#(agent_[a-z0-9]{10,60})(\/report)?$/i);
@@ -42,8 +50,14 @@
       return show("Microphone is off", "Allow the microphone for this page, then tap Call.", "Call");
     }
     try {
+      asked = false;
+      let spoke = false;
       const s = await ElevenLabsClient.Conversation.startSession({
         agentId: id, connectionType: "webrtc",
+        onModeChange: m => {
+          if (m && m.mode === "speaking") spoke = true;
+          else if (spoke) setTimeout(askReport, 400);
+        },
         onDisconnect: d => {
           session = null; wantSound = false;
           const failed = d && d.reason === "error";
@@ -53,11 +67,10 @@
       });
       if (closing) { s.endSession(); return; }
       session = s;
-      // A link ending in /report (the HUD's Listen button) asks for the morning report by itself.
-      if (/\/report$/.test(location.hash)) setTimeout(() => { if (session === s) s.sendUserMessage("Read me the morning report."); }, 1500);
       checkSound();
       setTimeout(checkSound, 1500);
       setTimeout(checkSound, 4000);
+      setTimeout(() => { if (session === s) askReport(); }, 7000);
     } catch (e) {
       show("No connection", String(e && e.message || e).replace(/agent_\w+/g, "agent").slice(0, 160), "Try again");
     } finally {
