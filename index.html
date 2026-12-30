@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10151c">
+<title>Call</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:#10151c;color:#eef2f6;font:17px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+#status{font-size:28px;font-weight:600;margin:0}
+#hint{margin:0;max-width:32ch;color:#a9b5c2;min-height:3em}
+button{width:min(300px,80vw);height:72px;border:0;border-radius:36px;font:600 20px -apple-system,system-ui,sans-serif;color:#06210f;background:#4fd07f}
+button.end{background:#ff6b61;color:#2b0503}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1 id="status" role="status">Starting</h1>
+<p id="hint"></p>
+<button id="btn" hidden>Call</button>
+<script src="client.js"></script>
+<script src="call.js"></script>
+</body>
+</html>
